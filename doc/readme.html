@@ -595,7 +595,9 @@ layout.write("my_first_chip.gds")
     unless asked otherwise. Entries are sorted real qubits first, then top to
     bottom and left to right, and numbered 1..N; <code>qubit_number</code> is left empty for you to
     fill in. Saved as <code>&lt;file&gt;.json</code> by default. The cell name and design-area layer can be
-    changed in the dialog; their defaults are in <code>wafer_assembly.json</code>.</td></tr>
+    changed in the dialog; their defaults are in <code>wafer_assembly.json</code>. If the layout has
+    nothing on the design-area layer, every junction becomes <code>test_structure</code> and a warning
+    asks you to choose the layer that outlines the design area.</td></tr>
   <tr><td>2. Save Junction Parameters</td>
     <td>Saves the selected PCell instance of the <code>kcq</code> library (for example a
     <code>Manhattan</code> tuned in the PCell dialog, or a junction placed by Place Junctions) into a
