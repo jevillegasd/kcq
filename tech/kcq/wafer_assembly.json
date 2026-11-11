@@ -1,0 +1,33 @@
+{
+  "description": "kcq technology settings for kcq.assembly (Build Wafer / Place Junctions). Layers follow tech/kcq/lyp/kcq.lyp; lengths are in um. Imported GDS cells (die frames, markers, inserts) keep their own layers, and junction PCells use the layers saved in the junction parameters file.",
+  "layers": {
+    "writefield": [100, 6],
+    "patch_pad": [3, 0],
+    "sample": [100, 3],
+    "title": [1, 0],
+    "fallback_marker": [1, 0],
+    "fallback_etch": [1, 0],
+    "extract_design_area": [99, 0]
+  },
+  "extract_comment": "Defaults of Extract Junction Positions, editable in its dialog: the junction placeholder cell name (wildcards allowed) and the design-area layer (die-frame GDS convention, not the kcq layer map).",
+  "extract_placeholder_cell": "junction_placeholder",
+  "writefield_size_um": 100.0,
+  "patch_pads_um": [
+    [-20.0, 11.0, -1.0, 27.15],
+    [-9.5, -27.15, 9.5, -11.0]
+  ],
+  "default_sample_size_um": [45000.0, 45000.0],
+  "default_die_gap_um": 400.0,
+  "test_structure_margin_um": 500.0,
+  "title_height_um": 2000.0,
+  "title_offset_y_um": 1200.0,
+  "fallback_marker": {
+    "arm_length_um": 200.0,
+    "arm_width_um": 20.0
+  },
+  "fallback_etch": {
+    "line_widths_um": [1.0, 2.0, 3.0, 5.0, 10.0],
+    "line_height_um": 200.0,
+    "spacing_um": 10.0
+  }
+}

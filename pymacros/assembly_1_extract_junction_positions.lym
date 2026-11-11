@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>1. Extract Junction Positions</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>false</autorun>
+ <autorun-early>false</autorun-early>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path>kcq_menu&gt;end("kcq").jj_placement_menu&gt;end("Josephson junctions automatic placement").end</menu-path>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Finds every instance of the junction placeholder cell (default
+# "junction_placeholder") of a GDS file or of the current cell, types it
+# real_qubit / test_structure by whether its origin lies inside the design
+# area (default 99/0), and writes the junction positioning JSON read by
+# Build Wafer / Place Junctions.
+#
+# Logic lives in kcq.assembly.junction_positions (headlessly tested); this macro
+# is the thin, untestable GUI trigger. It never modifies the layout.
+
+import os
+
+import pya
+
+from kcq.assembly import junction_positions
+from kcq.assembly.tech_config import load_assembly_config
+from kcq.gui.assembly_dialogs import ExtractDialog
+from kcq.utils.errors import KcqError
+from kcq.utils.log import get_logger
+
+_LOG = get_logger(__name__)
+
+_TITLE = "Extract Junction Positions"
+
+
+def _run():
+    mw = pya.Application.instance().main_window()
+    view = mw.current_view()
+    cv = view.active_cellview() if view is not None else None
+    layout_open = cv is not None and cv.is_valid() and cv.cell is not None
+    layout_filename = cv.filename() if layout_open and cv.filename() else None
+
+    cfg = load_assembly_config("kcq")
+    dialog = ExtractDialog(mw, cfg, layout_open, layout_filename, _TITLE)
+    dialog.exec_()
+    settings = dialog.settings
+    if settings is None:
+        return
+
+    if settings.gds:
+        layout = junction_positions.read_layout(settings.gds)
+        top_cells = None  # every top cell, as the original script
+        source = os.path.basename(settings.gds)
+    elif layout_open:
+        layout = cv.layout()
+        top_cells = [cv.cell]
+        source = f"cell '{cv.cell.name}'"
+    else:
+        raise KcqError("No layout is open: choose a GDS file.")
+
+    result = junction_positions.find_junction_placeholders(
+        layout, settings.placeholder_cell, settings.design_area_layer, top_cells=top_cells,
+        keep_duplicates=settings.keep_duplicates)
+
+    name = settings.placeholder_cell
+    if not result.items:
+        reason = "is placed" if result.cell_names else "exists"
+        pya.MessageBox.warning(
+            _TITLE, f"No cell matching '{name}' {reason} in {source}; nothing written.",
+            pya.MessageBox.Ok)
+        return
+
+    if os.path.exists(settings.output_json):
+        answer = pya.MessageBox.question(
+            _TITLE, f"'{settings.output_json}' already exists. Overwrite it?",
+            pya.MessageBox.Yes | pya.MessageBox.No)
+        if answer != pya.MessageBox.Yes:
+            return
+    path = junction_positions.write_positions(result.items, settings.output_json)
+
+    lines = [
+        f"Found {len(result.items)} placeholder(s) in {source} "
+        f"(cells: {', '.join(result.cell_names)}):",
+        f"  real_qubit: {result.real_count}",
+        f"  test_structure: {result.test_count}",
+        f"Saved: {path}",
+    ]
+    if result.stacked_duplicates:
+        lines.append(f"{result.stacked_duplicates} placeholder(s) stacked at an occupied position were "
+                     + ("kept." if settings.keep_duplicates else "counted once."))
+    if len(result.top_cells) > 1:
+        lines.append("Placeholders come from several top cells (" + ", ".join(result.top_cells)
+                     + "); positions are in each top cell's own coordinates.")
+    pya.MessageBox.info(_TITLE, "\n".join(lines), pya.MessageBox.Ok)
+
+
+try:
+    _run()
+except KcqError as exc:
+    _LOG.error("%s: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, str(exc), pya.MessageBox.Ok)
+except Exception as exc:  # last-resort safety net -- never surface a raw traceback
+    _LOG.error("%s: unexpected failure: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, f"Unexpected error: {exc}", pya.MessageBox.Ok)
+</text>
+</klayout-macro>

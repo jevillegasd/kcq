@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>2. Save Junction Parameters</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>false</autorun>
+ <autorun-early>false</autorun-early>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path>kcq_menu&gt;end("kcq").jj_placement_menu&gt;end("Josephson junctions automatic placement").end</menu-path>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Saves the selected kcq PCell instance (e.g. a Manhattan tuned in the
+# PCell dialog, or a junction placed by Place Junctions) into a junction
+# parameters JSON entry: PCell name, every parameter, rotation and mirror.
+# The entry is used by Build Wafer / Place Junctions for that qubit_number,
+# junction number, or for junctions without qubit_number.
+#
+# Logic lives in kcq.assembly.junctions.instance_entry and
+# kcq.assembly.junction_config.save_entry (headlessly tested); this macro is
+# the thin, untestable GUI trigger. It never modifies the layout.
+
+import os
+
+import pya
+
+from kcq.assembly import junction_config as jc
+from kcq.assembly import junctions
+from kcq.gui.assembly_dialogs import SaveParamsDialog
+from kcq.utils.errors import KcqError
+from kcq.utils.log import get_logger
+
+_LOG = get_logger(__name__)
+
+_TITLE = "Save Junction Parameters"
+_TECH = "kcq"
+
+
+def _run():
+    mw = pya.Application.instance().main_window()
+    view = mw.current_view()
+    selected = [obj for obj in view.object_selection if obj.is_cell_inst()] if view is not None else []
+    if len(selected) != 1:
+        raise KcqError("Select exactly one PCell instance of the kcq library "
+                       "(e.g. a Manhattan junction), then run Save Junction Parameters.")
+    entry = junctions.instance_entry(selected[0].inst(), _TECH)
+
+    summary = (f"Selected: PCell '{entry['pcell']}', {len(entry['parameters'])} parameters, "
+               f"rotation {entry['rotation']:g} deg" + (", mirrored" if entry["mirror_y"] else ""))
+    dialog = SaveParamsDialog(mw, summary, _TITLE)
+    dialog.exec_()
+    settings = dialog.settings
+    if settings is None:
+        return
+
+    where = settings.section if settings.key is None else f"{settings.section}['{settings.key}']"
+    if os.path.isfile(settings.params_json):
+        existing = jc.find_entry(jc.load_junction_config(settings.params_json), settings.section, settings.key)
+        if existing is not None:
+            answer = pya.MessageBox.question(
+                _TITLE, f"{where} already exists in '{settings.params_json}'. Replace its PCell and "
+                        "parameters (description and targets are kept)?",
+                pya.MessageBox.Yes | pya.MessageBox.No)
+            if answer != pya.MessageBox.Yes:
+                return
+
+    jc.save_entry(settings.params_json, settings.section, settings.key, entry)
+    pya.MessageBox.info(_TITLE, f"Saved PCell '{entry['pcell']}' as {where} in:\n{settings.params_json}",
+                        pya.MessageBox.Ok)
+
+
+try:
+    _run()
+except KcqError as exc:
+    _LOG.error("%s: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, str(exc), pya.MessageBox.Ok)
+except Exception as exc:  # last-resort safety net -- never surface a raw traceback
+    _LOG.error("%s: unexpected failure: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, f"Unexpected error: {exc}", pya.MessageBox.Ok)
+</text>
+</klayout-macro>

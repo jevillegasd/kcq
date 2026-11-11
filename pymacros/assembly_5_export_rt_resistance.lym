@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>5. Export for RT Resistance Measurement</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>false</autorun>
+ <autorun-early>false</autorun-early>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path>kcq_menu&gt;end("kcq").jj_placement_menu&gt;end("Josephson junctions automatic placement").end</menu-path>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Exports, for room-temperature (RT) resistance measurement, every Josephson
+# junction of a fabrication GDS (josephson_junction_number, qubit_number,
+# type, position, junction_width_b, target resistance / critical current /
+# frequency) plus the alignment-marker positions, as JSON (+ optional CSV).
+#
+# Logic lives in kcq.assembly.rt_export (headlessly tested); this macro is
+# the thin, untestable GUI trigger. It never modifies the layout.
+
+import os
+
+import pya
+
+from kcq.assembly import junction_config as jc
+from kcq.assembly import rt_export
+from kcq.assembly.junction_positions import read_layout
+from kcq.gui.assembly_dialogs import RtExportDialog
+from kcq.utils.errors import KcqError
+from kcq.utils.log import get_logger
+
+_LOG = get_logger(__name__)
+
+_TITLE = "Export for RT Resistance Measurement"
+
+
+def _run():
+    mw = pya.Application.instance().main_window()
+    view = mw.current_view()
+    cv = view.active_cellview() if view is not None else None
+    layout_open = cv is not None and cv.is_valid() and cv.cell is not None
+    layout_filename = cv.filename() if layout_open and cv.filename() else None
+
+    dialog = RtExportDialog(mw, layout_open, layout_filename, _TITLE)
+    dialog.exec_()
+    settings = dialog.settings
+    if settings is None:
+        return
+
+    positions = jc.load_qubit_positions(settings.positions_json)
+    params_cfg = jc.load_junction_config(settings.params_json)
+    if settings.gds:
+        layout = read_layout(settings.gds)
+        top_cell = rt_export.wafer_top_cell(layout)
+        source = settings.gds
+    elif layout_open:
+        layout, top_cell = cv.layout(), cv.cell
+        source = layout_filename or top_cell.name
+    else:
+        raise KcqError("No layout is open: choose a fabrication GDS file.")
+
+    export = rt_export.extract_rt_parameters(layout, top_cell, positions, params_cfg,
+                                             marker_pattern=settings.marker_pattern)
+    if not export.junctions:
+        pya.MessageBox.warning(_TITLE, f"No Josephson junction found in '{top_cell.name}'; nothing written.",
+                               pya.MessageBox.Ok)
+        return
+    if positions and export.unmatched == len(export.junctions):
+        raise KcqError(
+            f"None of the {len(export.junctions)} junctions of '{top_cell.name}' is at a position of the "
+            f"positioning file '{settings.positions_json}' ({len(positions)} positions): "
+            "josephson_junction_number, qubit_number, type and targets would all be empty.\n"
+            "Choose the positioning and parameters files the wafer was built with.")
+
+    outputs = [settings.output_json]
+    if settings.write_csv:
+        outputs += list(rt_export.csv_paths(settings.output_json))
+    existing = [p for p in outputs if os.path.exists(p)]
+    if existing:
+        answer = pya.MessageBox.question(
+            _TITLE, "Overwrite?\n" + "\n".join(existing), pya.MessageBox.Yes | pya.MessageBox.No)
+        if answer != pya.MessageBox.Yes:
+            return
+
+    saved = [rt_export.write_rt_json(export, settings.output_json, source=source,
+                                     params_json=settings.params_json,
+                                     positions_json=settings.positions_json)]
+    if settings.write_csv:
+        saved += list(rt_export.write_rt_csv(export, settings.output_json))
+
+    lines = [
+        "Parameters for RT resistance measurement exported.",
+        f"Top cell: {export.top_cell}",
+        f"Dies: {export.die_count}",
+        f"Josephson junctions: {len(export.junctions)}",
+        f"Alignment markers: {len(export.markers)}"
+        + (f" ({', '.join(export.marker_cells)})" if export.marker_cells else ""),
+        "Saved:",
+    ] + [f"  {p}" for p in saved]
+    if export.warnings:
+        lines += ["", "Warnings:"] + [f"  {w}" for w in export.warnings]
+    show = pya.MessageBox.warning if export.warnings else pya.MessageBox.info
+    show(_TITLE, "\n".join(lines), pya.MessageBox.Ok)
+
+
+try:
+    _run()
+except KcqError as exc:
+    _LOG.error("%s: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, str(exc), pya.MessageBox.Ok)
+except Exception as exc:  # last-resort safety net -- never surface a raw traceback
+    _LOG.error("%s: unexpected failure: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, f"Unexpected error: {exc}", pya.MessageBox.Ok)
+</text>
+</klayout-macro>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>4. Build Wafer (multi-die + junctions)</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>false</autorun>
+ <autorun-early>false</autorun-early>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path>kcq_menu&gt;end("kcq").jj_placement_menu&gt;end("Josephson junctions automatic placement").end</menu-path>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Builds a multi-die wafer in a new layout view: sample boundary, a
+# rows x cols matrix of a die-frame GDS (+ optional inserts), junction
+# PCells from a positions/parameters JSON pair with a per-column width
+# sweep, alignment markers in the die gaps, and header/footer structures.
+#
+# Logic lives in kcq.assembly.wafer (headlessly tested) and the form in
+# kcq.gui.assembly_dialogs; this macro is the thin, untestable GUI trigger.
+#
+# The wafer is built into a detached pya.Layout and only shown once it
+# succeeded, so a bad input never leaves a half-built view behind.
+
+import pya
+
+from kcq.assembly import wafer
+from kcq.assembly.junctions import ensure_library
+from kcq.gui.assembly_dialogs import WaferDialog
+from kcq.utils.errors import KcqError
+from kcq.utils.log import get_logger
+
+_LOG = get_logger(__name__)
+
+_TITLE = "Build Wafer"
+
+
+def _run():
+    mw = pya.Application.instance().main_window()
+    dialog = WaferDialog(mw, _TITLE)
+    dialog.exec_()
+    settings = dialog.settings
+    if settings is None:
+        return
+
+    ensure_library(settings.tech_name)
+    layout = pya.Layout()
+    layout.dbu = 0.001
+    layout.technology_name = settings.tech_name
+    try:
+        result = wafer.build_wafer(layout, settings)
+    except KcqError as exc:
+        _LOG.error("%s: %s", _TITLE, exc)
+        pya.MessageBox.critical(_TITLE, str(exc), pya.MessageBox.Ok)
+        return
+
+    view_index = mw.create_view()
+    mw.select_view(view_index)
+    view = mw.view(view_index)
+    cv_index = view.show_layout(layout, settings.tech_name, True)
+    view.select_cell(result.wafer_cell.cell_index(), cv_index)
+    view.add_missing_layers()
+    view.max_hier()
+    view.zoom_fit()
+
+    lines = [
+        f"Dies: {settings.rows} x {settings.cols} of {result.die_size_um[0]:g} x {result.die_size_um[1]:g} um",
+        f"Pitch: {result.pitch_um[0]:g} x {result.pitch_um[1]:g} um",
+        f"Junctions placed: {result.junction_count}",
+    ]
+    if dialog.output_path:
+        try:
+            layout.write(dialog.output_path)
+            lines.append(f"Saved to: {dialog.output_path}")
+        except RuntimeError as exc:
+            lines.append(f"Could not save to {dialog.output_path}: {exc}")
+    lines += [f"Warning: {w}" for w in result.warnings]
+    pya.MessageBox.info(_TITLE, "\n".join(lines), pya.MessageBox.Ok)
+
+
+try:
+    _run()
+except Exception as exc:  # last-resort safety net -- never surface a raw traceback
+    _LOG.error("%s: unexpected failure: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, f"Unexpected error: {exc}", pya.MessageBox.Ok)
+</text>
+</klayout-macro>

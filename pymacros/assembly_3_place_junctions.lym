@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>3. Place Junctions</description>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>false</autorun>
+ <autorun-early>false</autorun-early>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path>kcq_menu&gt;end("kcq").jj_placement_menu&gt;end("Josephson junctions automatic placement").end</menu-path>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># Places junction PCells from a positions/parameters JSON pair into
+# the current layout.
+# - Die instances selected: junctions go into the selection's parent cell,
+#   relative to each instance's origin; each instance's column (for the
+#   width sweep) is its rank among the distinct x positions, left to right.
+# - Nothing selected: junctions go into the current cell, relative to its
+#   origin, using the column index / count entered in the dialog.
+#
+# Logic lives in kcq.assembly.junctions (headlessly tested); this macro is
+# the thin, untestable GUI trigger. The whole placement is one Undo step.
+
+import pya
+
+from kcq.assembly import junction_config as jc
+from kcq.assembly import junctions
+from kcq.assembly.tech_config import load_assembly_config
+from kcq.gui.assembly_dialogs import JunctionDialog
+from kcq.utils.errors import KcqError
+from kcq.utils.log import get_logger
+
+_LOG = get_logger(__name__)
+
+_TITLE = "Place Junctions"
+_TECH = "kcq"
+
+
+def _targets(view, layout):
+    """(parent cell, [(x, y, col_idx)], num_cols or None) for the current selection."""
+    selected = [obj for obj in view.object_selection if obj.is_cell_inst()]
+    if not selected:
+        return view.active_cellview().cell, None, None
+    # obj.source() is the container (parent) cell index -- see
+    # measure_waveguide_length.lym.
+    parents = {obj.source() for obj in selected}
+    if len(parents) != 1:
+        raise KcqError("Select die instances that all live in the same parent cell.")
+    origins = [obj.inst().dcplx_trans.disp for obj in selected]
+    cols = junctions.column_indices([p.x for p in origins])
+    targets = [(p.x, p.y, c) for p, c in zip(origins, cols)]
+    return layout.cell(parents.pop()), targets, max(cols)
+
+
+def _run():
+    mw = pya.Application.instance().main_window()
+    view = mw.current_view()
+    if view is None or view.active_cellview().cell is None:
+        pya.MessageBox.warning(_TITLE, "Open a layout first.", pya.MessageBox.Ok)
+        return
+    cv = view.active_cellview()
+    layout = cv.layout()
+
+    if layout.technology_name != _TECH:
+        answer = pya.MessageBox.question(
+            _TITLE,
+            f"The junction PCells belong to the '{_TECH}' technology, but this layout uses "
+            f"'{layout.technology_name or '(default)'}'.\n\nSwitch this layout to '{_TECH}'?",
+            pya.MessageBox.Yes | pya.MessageBox.No)
+        if answer != pya.MessageBox.Yes:
+            return
+        cv.technology = _TECH
+
+    parent_cell, targets, num_cols = _targets(view, layout)
+
+    dialog = JunctionDialog(mw, num_cols, _TITLE)
+    dialog.exec_()
+    settings = dialog.settings
+    if settings is None:
+        return
+
+    junctions.ensure_library(_TECH)
+    cfg = load_assembly_config(_TECH)
+    positions = jc.load_qubit_positions(settings.positions_json)
+    params_cfg = jc.load_junction_config(settings.params_json)
+    if targets is None:
+        targets = [(0.0, 0.0, settings.col_idx)]
+        num_cols = settings.num_cols
+    variation = jc.parse_column_variation(settings.column_variation, num_cols=num_cols)
+
+    placed = 0
+    cache = junctions.JunctionCache(layout)
+    declared = junctions.declared_parameters(_TECH)
+    # One Undo/Redo step; commit() must run even on failure.
+    view.transaction(_TITLE)
+    try:
+        for x, y, col_idx in targets:
+            placed += junctions.place_junctions(
+                layout, parent_cell, positions, params_cfg, origin=(x, y),
+                col_idx=col_idx, num_cols=num_cols, variation=variation,
+                cfg=cfg, cache=cache, declared=declared)
+    finally:
+        view.commit()
+
+    view.add_missing_layers()
+    mw.redraw()
+    pya.MessageBox.info(_TITLE, f"Placed {placed} junction(s) in '{parent_cell.name}' "
+                                f"({len(targets)} die origin(s)).", pya.MessageBox.Ok)
+
+
+try:
+    _run()
+except KcqError as exc:
+    _LOG.error("%s: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, str(exc), pya.MessageBox.Ok)
+except Exception as exc:  # last-resort safety net -- never surface a raw traceback
+    _LOG.error("%s: unexpected failure: %s", _TITLE, exc)
+    pya.MessageBox.critical(_TITLE, f"Unexpected error: {exc}", pya.MessageBox.Ok)
+</text>
+</klayout-macro>

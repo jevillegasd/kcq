@@ -548,6 +548,104 @@ layout.write("my_first_chip.gds")
   junction's width, and a single shared test pad spanning both (rather than two overlapping ones).
 </p>
 
+<h3 id="wafer-assembly">Placing junctions and building a multi-die wafer <span class="status-badge available">available</span></h3>
+<p>
+  The five entries of the <b>kcq &gt; Josephson junctions automatic placement</b> submenu are
+  numbered in process order: <em>1. Extract Junction Positions</em> creates the positions file from a
+  die frame, <em>2. Save Junction Parameters</em> fills the parameters file from placed PCells,
+  <em>3. Place Junctions</em> places the junctions in an open layout (for example one die, to check
+  them) and <em>4. Build Wafer</em> builds the multi-die wafer with its junctions, and
+  <em>5. Export for RT Resistance Measurement</em> lists the junctions of the fabricated wafer for
+  testing. They use two JSON files:
+  a <em>positions</em> file (one entry per junction: <code>position</code> x/y in &micro;m,
+  <code>qubit_number</code>, <code>josephson_junction_number</code>) and a <em>parameters</em> file.
+  Examples are in <code>doc/examples/</code>.
+</p>
+<p>
+  Each entry of the parameters file names a PCell of the <code>kcq</code> library
+  (<code>"pcell": "Manhattan"</code>, <code>"ManhattanSQUID"</code>, or any other) and stores all its
+  parameters (<code>"parameters"</code>, exactly as in the PCell dialog; layers as
+  <code>"2/0"</code>), plus <code>rotation</code> and <code>mirror_y</code> for the instance and
+  optional <code>description</code> and <code>target_*</code> values. A junction uses
+  <code>junction_overrides[its josephson_junction_number]</code> if present, else
+  <code>qubit_parameters[its qubit_number]</code>, else <code>default_parameters</code> (for
+  junctions without a qubit number). Entries are not merged: each one is a full snapshot, and a
+  parameter left out takes the PCell's default. Files in the former format
+  (<code>junction_type</code>, <code>junction_width_t</code> as an extra width) are no longer read.
+</p>
+<p>
+  The bottom width can be swept per die column: <code>1</code> +25&nbsp;nm per column,
+  <code>2</code> centred &plusmn;25&nbsp;nm, <code>3</code> +10&nbsp;nm, <code>4</code> +10&nbsp;%,
+  <code>5</code> none, or free entries such as <code>20nm</code>, <code>0.025</code>,
+  <code>-10%</code> or a per-column list <code>0, 25nm, 50nm</code>; <code>junction_width_t</code>
+  moves by the same amount, so the top finger keeps its extra width. PCells without
+  <code>junction_width_b</code> are not swept. Each junction is wrapped in a cell
+  <code>cl&lt;column&gt;_jj_w&lt;width&gt;nm_&hellip;</code> (<code>cl&lt;column&gt;_jj_&lt;pcell&gt;_&hellip;</code>
+  without a width) that also holds its EBL writefield box and patch pads.
+</p>
+<table>
+  <tr><th>Menu entry</th><th>What it does</th></tr>
+  <tr><td>1. Extract Junction Positions</td>
+    <td>Creates the positions file from a die frame: finds every instance of the junction placeholder
+    cell (default <code>junction_placeholder</code>; case-insensitive, wildcards allowed, KLayout copies
+    such as <code>junction_placeholder$1</code> included) of a GDS file, or of the current cell when no
+    file is chosen, at any hierarchy level. Each junction position is the placeholder's origin.
+    Placeholders whose origin lies inside the design area (default <code>99/0</code>) become
+    <code>real_qubit</code>, the others <code>test_structure</code>; stacked placeholders count once
+    unless asked otherwise. Entries are sorted real qubits first, then top to
+    bottom and left to right, and numbered 1..N; <code>qubit_number</code> is left empty for you to
+    fill in. Saved as <code>&lt;file&gt;.json</code> by default. The cell name and design-area layer can be
+    changed in the dialog; their defaults are in <code>wafer_assembly.json</code>.</td></tr>
+  <tr><td>2. Save Junction Parameters</td>
+    <td>Saves the selected PCell instance of the <code>kcq</code> library (for example a
+    <code>Manhattan</code> tuned in the PCell dialog, or a junction placed by Place Junctions) into a
+    parameters file: its PCell name, every parameter, and its rotation and mirror. Choose the entry:
+    a <code>qubit_number</code>, a <code>josephson_junction_number</code> override, or
+    <code>default_parameters</code>. The file is created if needed; replacing an entry keeps its
+    <code>description</code> and <code>target_*</code> values. Float noise such as
+    <code>0.17500000000000002</code> is rounded away (12 significant digits).</td></tr>
+  <tr><td>3. Place Junctions</td>
+    <td>Adds junctions to the open layout (one Undo step). With die instances selected, junctions go
+    relative to each instance's origin and each die's column is derived from its x position;
+    otherwise they go relative to the current cell's origin with the column entered in the dialog.
+    The layout must use the <code>kcq</code> technology (the macro offers to switch).</td></tr>
+  <tr><td>4. Build Wafer</td>
+    <td>Opens a new view with a sample boundary, a rows&nbsp;&times;&nbsp;cols matrix of a single cell/die GDS
+    (plus optional die inserts, see <code>doc/examples/die_inserts_example.json</code>), junctions in
+    every die, alignment markers at the gap centres and outer corners, and a header (etch test
+    structure + title) and footer. The die size is measured from that cell; pitch = die size + gap.
+    Optionally saves the result as GDS.</td></tr>
+  <tr><td>5. Export for RT Resistance Measurement</td>
+    <td>Exports, for the room-temperature resistance measurement of the junctions, every junction of
+    a fabrication GDS (a Build Wafer result, or the current layout when no file is chosen) with its
+    <code>josephson_junction_number</code>, <code>qubit_number</code>, <code>type</code>, die row/column
+    (row 1 = top), position on the wafer and in the die, drawn <code>junction_width_b</code>, and
+    <code>target_resistance_ohm</code>, <code>target_critical_current_nA</code> and
+    <code>target_frequency_ghz</code>, plus the positions of the alignment markers (cells named
+    <code>alignment_marker*</code> by default, outside the dies) with their outline, the four outermost
+    ones flagged as wafer-alignment references. A <code>wafer</code> section gives the sample outline,
+    the die grid (rows, columns, pitch, die size) and each die's origin and outline. Coordinates are
+    the layout's, as drawn (+x right, +y up, &micro;m); the layout defines no wafer flat or notch.
+    The GDS does not store junction
+    numbers or targets, so the parameters and positions files the wafer was built with are required;
+    junctions are matched to positions-file entries by their position in each die. Targets are the
+    design values for the nominal width, before the column sweep. Each junction has a
+    <code>measured_resistance_ohm</code> field set to <code>null</code>, to fill in with the
+    measurement. Saved as
+    <code>&lt;file&gt;_rt_resistance.json</code>, optionally with <code>_junctions.csv</code> (with an
+    empty <code>measured_resistance_ohm</code> column) and <code>_markers.csv</code>.</td></tr>
+</table>
+<p>
+  Layers, writefield size, patch pads and margins are read from
+  <code>tech/kcq/wafer_assembly.json</code>. Shapes of imported GDS files keep their own layers.
+  The headless API is <code>kcq.assembly.wafer.build_wafer</code> and
+  <code>kcq.assembly.junctions.place_junctions</code>,
+  <code>kcq.assembly.junctions.instance_entry</code> with
+  <code>kcq.assembly.junction_config.save_entry</code>,
+  <code>kcq.assembly.junction_positions.find_junction_placeholders</code> and
+  <code>kcq.assembly.rt_export.extract_rt_parameters</code>.
+</p>
+
 <h2 id="fixed-cells">7. Fixed cells (launchers and other static parts)</h2>
 <p>
   Static, pre-drawn geometry (RF wirebond launchers, alignment structures, ...) lives in

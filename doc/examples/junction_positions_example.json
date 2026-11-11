@@ -1,0 +1,326 @@
+[
+  {
+    "josephson_junction_number": 1,
+    "qubit_number": "q0",
+    "type": "real_qubit",
+    "position": {
+      "x": -4000.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 2,
+    "qubit_number": "q1",
+    "type": "real_qubit",
+    "position": {
+      "x": -2000.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 3,
+    "qubit_number": "q2",
+    "type": "real_qubit",
+    "position": {
+      "x": 0.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 4,
+    "qubit_number": "q1",
+    "type": "real_qubit",
+    "position": {
+      "x": 2000.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 5,
+    "qubit_number": "q0",
+    "type": "real_qubit",
+    "position": {
+      "x": 4000.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 6,
+    "qubit_number": "q1",
+    "type": "real_qubit",
+    "position": {
+      "x": -4000.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 7,
+    "qubit_number": "q0",
+    "type": "real_qubit",
+    "position": {
+      "x": -2000.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 8,
+    "qubit_number": "q1",
+    "type": "real_qubit",
+    "position": {
+      "x": 0.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 9,
+    "qubit_number": "q2",
+    "type": "real_qubit",
+    "position": {
+      "x": 2000.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 10,
+    "qubit_number": "q1",
+    "type": "real_qubit",
+    "position": {
+      "x": 4000.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 11,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 6000.0
+    }
+  },
+  {
+    "josephson_junction_number": 12,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 5000.0
+    }
+  },
+  {
+    "josephson_junction_number": 13,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 4000.0
+    }
+  },
+  {
+    "josephson_junction_number": 14,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 3000.0
+    }
+  },
+  {
+    "josephson_junction_number": 15,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 2000.0
+    }
+  },
+  {
+    "josephson_junction_number": 16,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 17,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": 0.0
+    }
+  },
+  {
+    "josephson_junction_number": 18,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -1000.0
+    }
+  },
+  {
+    "josephson_junction_number": 19,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -2000.0
+    }
+  },
+  {
+    "josephson_junction_number": 20,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -3000.0
+    }
+  },
+  {
+    "josephson_junction_number": 21,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -4000.0
+    }
+  },
+  {
+    "josephson_junction_number": 22,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -5000.0
+    }
+  },
+  {
+    "josephson_junction_number": 23,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": -7300.0,
+      "y": -6000.0
+    }
+  },
+  {
+    "josephson_junction_number": 24,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -6000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 25,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -5000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 26,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -4000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 27,
+    "qubit_number": "q0",
+    "type": "test_structure",
+    "position": {
+      "x": -3000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 28,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -2000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 29,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": -1000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 30,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": 0.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 31,
+    "qubit_number": "q1",
+    "type": "test_structure",
+    "position": {
+      "x": 1000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 32,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": 2000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 33,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": 3000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 34,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": 4000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 35,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": 5000.0,
+      "y": -7300.0
+    }
+  },
+  {
+    "josephson_junction_number": 36,
+    "qubit_number": "q2",
+    "type": "test_structure",
+    "position": {
+      "x": 6000.0,
+      "y": -7300.0
+    }
+  }
+]

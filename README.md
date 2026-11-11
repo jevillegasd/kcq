@@ -47,6 +47,7 @@ kcq/
 ├── doc/readme.html              # User manual (installation, tutorial, component reference)
 ├── pymacros/                   # GUI integration (menus, toolbar buttons)
 ├── python/kcq/                # Core Python API
+│   ├── assembly/                # Wafer assembly, junction placement, junction-position extraction, RT export
 │   ├── geometry/                # Routing, curves, CPW synthesis, ground planes, pins
 │   ├── pcells/                  # Core, technology-agnostic PCells (e.g. Waveguide), merged
 │   │                             # into every technology's own PCell library
@@ -59,6 +60,7 @@ kcq/
 ├── tech/kcq/                  # Default PDK
 │   ├── kcq.lyt
 │   ├── waveguides.xml
+│   ├── wafer_assembly.json       # Layers/sizes used by kcq.assembly
 │   ├── lyp/kcq.lyp
 │   ├── pcells/                  # Transmon, TransmonStar, junctions/{Manhattan,ManhattanSQUID}
 │   └── fixed_cells/              # Imported GDS/OAS cells + .json pin sidecars
