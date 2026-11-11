@@ -61,6 +61,14 @@ def test_find_types_hierarchy_and_sorting():
     assert (result.real_count, result.test_count) == (3, 3)
     assert result.top_cells == ["TOP"]
     assert result.cell_names == [PH, PH + "$1"]
+    assert result.design_area_found
+
+
+def test_missing_design_area_layer_is_reported():
+    layout, _ = _layout()
+    result = jp.find_junction_placeholders(layout, PH, (98, 7))  # layer absent from the layout
+    assert not result.design_area_found
+    assert result.real_count == 0 and result.test_count == 6
 
 
 def test_keep_duplicates_and_custom_name():

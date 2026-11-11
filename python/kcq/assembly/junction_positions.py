@@ -35,6 +35,7 @@ class ExtractionResult:
     stacked_duplicates: int = 0  # placeholders sharing a position with another one
     top_cells: list = field(default_factory=list)  # top cells that contributed placeholders
     cell_names: list = field(default_factory=list)  # placeholder cell names matched
+    design_area_found: bool = True  # False: no design-area shape, so no junction can be a real qubit
 
     @property
     def real_count(self) -> int:
@@ -70,7 +71,7 @@ def find_junction_placeholders(layout: pya.Layout, cell_name: str, design_area_l
     da_index = layout.find_layer(da_info)
     dbu = layout.dbu
 
-    items, contributing = [], []
+    items, contributing, design_area_found = [], [], False
     for root in (top_cells if top_cells is not None else layout.top_cells()):
         design_area = pya.Region(root.begin_shapes_rec(da_index)) if da_index is not None else pya.Region()
         design_polygons = list(design_area.each())
@@ -89,6 +90,7 @@ def find_junction_placeholders(layout: pya.Layout, cell_name: str, design_area_l
             it.next()
         if found:
             contributing.append(root.name)
+            design_area_found = design_area_found or bool(design_polygons)
 
     unique = {}
     for x, y, item_type in items:
@@ -99,7 +101,7 @@ def find_junction_placeholders(layout: pya.Layout, cell_name: str, design_area_l
         items = [(x, y, t) for (x, y), t in unique.items()]
 
     return ExtractionResult(sorted(items, key=_sort_key), duplicates, contributing,
-                            sorted(c.name for c in placeholders))
+                            sorted(c.name for c in placeholders), design_area_found)
 
 
 def build_entries(items) -> list:

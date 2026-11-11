@@ -96,7 +96,13 @@ def _run():
     if len(result.top_cells) > 1:
         lines.append("Placeholders come from several top cells (" + ", ".join(result.top_cells)
                      + "); positions are in each top cell's own coordinates.")
-    pya.MessageBox.info(_TITLE, "\n".join(lines), pya.MessageBox.Ok)
+    if not result.design_area_found:
+        layer = "/".join(str(v) for v in settings.design_area_layer)
+        lines += ["", f"Warning: nothing on the design-area layer {layer} in {source}, so every "
+                      "junction is a test_structure. If the die has real qubits, choose the layer "
+                      "that outlines its design area."]
+    show = pya.MessageBox.info if result.design_area_found else pya.MessageBox.warning
+    show(_TITLE, "\n".join(lines), pya.MessageBox.Ok)
 
 
 try:
