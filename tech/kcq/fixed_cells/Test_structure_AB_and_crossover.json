@@ -1,0 +1,4 @@
+{
+  "description": "Airbridge and crossover test structure from qf04h007 (Test_structure_AB_and_crossover; 4000 x 600 um DRC-exception box, origin at centre). Three blocks: at x = -1300 um a crossover block with 10 Crossover cells, at x = 0 a line with 10 BenasqueBridge_70um airbridges, at x = +1500 um the same line without airbridges as reference. The Crossover and BenasqueBridge_70um copies inside are static, not links to the library cells. Layers: 1/0 etch, 1/5 ground exclusion, 8/0 airbridge landing, 9/0 airbridge span, 1/4 pins of the inner crossovers, 111/1 DRC exception. No pins of its own.",
+  "pins": []
+}

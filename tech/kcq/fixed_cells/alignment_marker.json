@@ -1,0 +1,4 @@
+{
+  "description": "Alignment marker from qf04h007 (alignment_marker_v1, 1000 x 1000 um, origin at centre). One set of marks per lithography layer: 1/0 base metal, 2/0 junctions, 6/0 metallization, 8/0 airbridge landing, 9/0 airbridge span (remapped from QFoundry 146/1 and 147/1), plus 31/0 and 111/1 DRC exception.",
+  "pins": []
+}

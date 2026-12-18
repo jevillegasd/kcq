@@ -1,0 +1,4 @@
+{
+  "description": "Etching resolution test from qf04h007 (Etching_Resolution, labels reworked on 2026-12-18; 3000 x 1500 um DRC-exception box, origin at centre). Three fields labelled oec=0.0, oec=0.5 and oec=1.0, each with line gratings numbered 2.5, 5.0, 7.5 and 10 (numbers at x = -1200, -300 and 600 um) inside an antivortex hole pattern. Layers: 1/0 etch, 111/1 DRC exception.",
+  "pins": []
+}
