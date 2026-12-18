@@ -49,22 +49,32 @@
       <routing style="octilinear"/>
     </cpw>
     <cpw name="resonator" layer="1/1" gap_layer="1/0" clearance_layer="1/5">
-      <trace_width value="10.0"/>
-      <gap_width value="6.0"/>
+      <trace_width value="15.5"/>
+      <gap_width value="7.0"/>
       <ground_clearance value="20.0"/>
       <bend_radius min="50.0" default="80.0" style="euler"/>
       <taper length="100.0"/>
       <routing style="octilinear"/>
     </cpw>
     <cpw name="flux_line" layer="1/1" gap_layer="1/0" clearance_layer="1/5">
-      <trace_width value="3.0"/>
-      <gap_width value="2.0"/>
-      <ground_clearance value="10.0"/>
+      <trace_width value="15.5"/>
+      <gap_width value="7.0"/>
+      <ground_clearance value="20.0"/>
       <bend_radius min="15.0" default="25.0" style="arc"/>
       <taper length="50.0"/>
       <routing style="manhattan"/>
     </cpw>
-    
+    <!-- 15 / 7.5 um cross-section (KQCircuits default a/b), for copies of
+         KQC designs; otherwise identical to flux_line. -->
+    <cpw name="cpw_15_7p5" layer="1/1" gap_layer="1/0" clearance_layer="1/5">
+      <trace_width value="15.0"/>
+      <gap_width value="7.5"/>
+      <ground_clearance value="20.0"/>
+      <bend_radius min="15.0" default="25.0" style="arc"/>
+      <taper length="50.0"/>
+      <routing style="manhattan"/>
+    </cpw>
+
     <launcher_pitch>
       <pitch value="1000.0"/>
       <pitch value="2540.0"/>

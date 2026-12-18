@@ -120,6 +120,28 @@ def _bend_tangent_length(radius: float, angle_deg: float, style: str, num_pts: i
     return t
 
 
+def bend_points(radius: float, angle_deg: float, style: str = "euler", num_pts: int = 100):
+    """The local-frame point list of one bend of the given style, as
+    round_polyline() places it."""
+    if style not in _BEND_GENERATORS:
+        raise InvalidGeometryError(f"bend_points: unknown bend style '{style}'")
+    return _BEND_GENERATORS[style](radius, angle_deg, num_pts)
+
+
+def bend_tangent_length(radius: float, angle_deg: float, style: str = "euler",
+                         num_pts: int = 100) -> float:
+    """How far before (and after) a sharp corner round_polyline() starts
+    (and ends) the bend that replaces it."""
+    if style not in _BEND_GENERATORS:
+        raise InvalidGeometryError(f"bend_tangent_length: unknown bend style '{style}'")
+    return _bend_tangent_length(radius, angle_deg, style, num_pts)
+
+
+def polyline_length(points) -> float:
+    """Sum of segment lengths of a point list."""
+    return sum(points[i].distance(points[i + 1]) for i in range(len(points) - 1))
+
+
 def _transform(points, origin: pya.DPoint, heading_deg: float):
     rad = math.radians(heading_deg)
     c, s = math.cos(rad), math.sin(rad)

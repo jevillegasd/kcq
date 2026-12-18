@@ -73,18 +73,26 @@ class TestLauncherGeometry:
         assert without_patch.shapes(probe_li).is_empty()
 
     def test_dimensions_come_from_waveguides_xml_not_hardcoded(self):
-        # feedline and resonator have different trace_width/gap_width in
-        # kcq's own default technology -- if Launcher hardcoded a width,
-        # both would produce identical trace area.
+        # Compare feedline with any other CPW of kcq's own technology whose
+        # trace_width differs -- if Launcher hardcoded a width, both would
+        # produce the same pin width. The other CPW is picked from
+        # waveguides.xml so that resizing a CPW there doesn't break the test.
+        cpws = xml_parser.load_technology("kcq")["cpws"]
+        feedline_params = cpws["feedline"]
+        other_name = next(
+            (name for name, params in sorted(cpws.items())
+             if params["trace_width"] != pytest.approx(feedline_params["trace_width"])),
+            None)
+        assert other_name is not None, "waveguides.xml needs a CPW narrower or wider than feedline"
+        other_params = cpws[other_name]
+
         layout, top = _new_layout()
         feedline_cell = _place_launcher(layout, top, {"cpw_name": "feedline"})
-        resonator_cell = _place_launcher(layout, top, {"cpw_name": "resonator"})
+        other_cell = _place_launcher(layout, top, {"cpw_name": other_name})
 
         feedline_width = pins.get_pins(feedline_cell, layout)[0].width
-        resonator_width = pins.get_pins(resonator_cell, layout)[0].width
-        feedline_params = xml_parser.get_cpw_params("kcq", "feedline")
-        resonator_params = xml_parser.get_cpw_params("kcq", "resonator")
+        other_width = pins.get_pins(other_cell, layout)[0].width
 
         assert feedline_width == pytest.approx(feedline_params["trace_width"])
-        assert resonator_width == pytest.approx(resonator_params["trace_width"])
-        assert feedline_width != pytest.approx(resonator_width)
+        assert other_width == pytest.approx(other_params["trace_width"])
+        assert feedline_width != pytest.approx(other_width)

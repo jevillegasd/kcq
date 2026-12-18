@@ -2,7 +2,7 @@ import pya
 import pytest
 
 from kcq.geometry import pins
-from kcq.utils import metadata, pcell_loader
+from kcq.utils import metadata, pcell_loader, xml_parser
 
 METAL_LAYER = (1, 1)
 GAP_LAYER = (1, 0)
@@ -80,9 +80,11 @@ class TestTransmonCouplers:
     def test_coupler_pin_width_defaults_from_technology_resonator_cpw(self):
         layout, cell = _place_transmon()
         found = pins.get_pins(cell, layout)
-        # kcq's shipped waveguides.xml: resonator trace_width=10, gap_width=6.
+        # Expected width read from kcq's shipped waveguides.xml, so resizing
+        # the resonator CPW there doesn't break the test.
+        resonator = xml_parser.get_cpw_params("kcq", "resonator")
         for p in found:
-            assert p.width == pytest.approx(10.0 + 2 * 6.0)
+            assert p.width == pytest.approx(resonator["trace_width"] + 2 * resonator["gap_width"])
 
     def test_explicit_coupler_wg_width_gap_override_technology_default(self):
         layout, cell = _place_transmon({"coupler_wg_width": [20.0], "coupler_wg_gap": [4.0]})

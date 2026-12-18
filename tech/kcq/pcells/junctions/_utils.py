@@ -232,3 +232,100 @@ def add_shapes(cell, shapes, layer) -> pya.Region:
         region = pya.Region(shapes).merged()
     cell.shapes(layer).insert(region)
     return region
+
+
+# ---------------------------------------------------------------------------
+# Slim (cross-type) junction, used by SlimJJ / SlimSQUID
+# ---------------------------------------------------------------------------
+
+def _rounded_box(x0, y0, x1, y1, radius, n=32):
+    """Box with all four corners rounded (KLayout round_corners, n points per circle)."""
+    box = pya.DPolygon(pya.DBox(x0, y0, x1, y1))
+    if radius <= 0:
+        return box
+    return box.round_corners(radius, radius, n)
+
+
+def _lead_opening(length_far, length_near, width, n=32):
+    """Lead opening along -x, from x = -length_far (rounded end) to x = -length_near
+    (square end), centred on y = 0. Returned as a Region in dbu-free DPolygon form."""
+    r = width / 2.0
+    # round a longer box, then cut its near end square
+    rounded = _rounded_box(-length_far, -r, -length_near + 2 * width, r, r, n)
+    keep = pya.DPolygon(pya.DBox(-length_far - 1.0, -r - 1.0, -length_near, r + 1.0))
+    return rounded, keep
+
+
+def _rotated_about(poly, angle, x, y):
+    """`poly` rotated by `angle` degrees (counter-clockwise) about (x, y)."""
+    to_origin = pya.DCplxTrans(1.0, 0.0, False, -x, -y)
+    back = pya.DCplxTrans(1.0, angle, False, x, y)
+    return (back * to_origin) * poly
+
+
+def draw_slim_junction(width_jj, width_cross, lead_width_min=0.253, finger_length=10.324,
+                       overshoot=3.0, lead_split=2.0, opening_width=1.5, opening_far=10.0,
+                       opening_near_cross=3.55, opening_near_jj=3.385, patch_style=0,
+                       patch_outer=12.45, patch_along=6.034, patch_across=10.0,
+                       patch_side_offset=2.5, patch_radius=2.0, patch_angle=0.0, patch_pivot=0,
+                       patch_mirror=True, dbu=0.001):
+    """Geometry of one slim cross-type junction, junction point at (0, 0).
+
+    The cross finger runs along x (from -finger_length to +overshoot), the junction
+    finger along y (from -finger_length to +overshoot): the two leads leave to -x
+    and -y. Widths are the drawn widths in um. The junction finger is `width_jj`
+    wide from y = -lead_split up, and max(width_jj, lead_width_min) below.
+
+    Returns {"jj": Region, "opening": Region, "patch": Region} in dbu.
+    `patch_style` 0 = patches offset to the outer side (default slimJJ cells),
+    1 = patches centred on the lead axis (the `_straight` cells).
+    `patch_angle` (deg, counter-clockwise) rotates the cross-lead patch about
+    `patch_pivot`: 0 = the patch's own centre, 1 = the point on the lead axis under
+    the patch centre (the patch keeps covering the same stretch of lead). With
+    `patch_mirror` the junction-lead patch turns by -patch_angle, so the junction
+    stays symmetric about its y = x diagonal; without it both patches turn the
+    same way (e.g. +45 to square them up in a SQUID whose junctions sit at -45).
+    """
+    def reg(polys):
+        r = pya.Region()
+        for p in polys:
+            r.insert(p.to_itype(dbu))
+        return r.merged()
+
+    # --- junction fingers (2/0)
+    hw = width_cross / 2.0
+    jw = width_jj / 2.0
+    lw = max(width_jj, lead_width_min) / 2.0
+    jj = reg([
+        pya.DPolygon(pya.DBox(-finger_length, -hw, overshoot, hw)),
+        pya.DPolygon(pya.DBox(-jw, -lead_split, jw, overshoot)),
+        pya.DPolygon(pya.DBox(-lw, -finger_length, lw, -lead_split)),
+    ])
+
+    # --- lead openings in the base metal (1/0), rounded at the far end
+    rounded, keep = _lead_opening(opening_far, opening_near_cross, opening_width)
+    op_cross = reg([rounded]) & reg([keep])
+    rounded, keep = _lead_opening(opening_far, opening_near_jj, opening_width)
+    rot = pya.DCplxTrans(1.0, 90.0, False, 0.0, 0.0)  # -x lead -> -y lead
+    op_jj = reg([rot * rounded]) & reg([rot * keep])
+    opening = (op_cross + op_jj).merged()
+
+    # --- bandage patches (3/0)
+    x0, x1 = -patch_outer, -patch_outer + patch_along
+    if patch_style == 1:
+        y0, y1 = -patch_across / 2.0, patch_across / 2.0
+    else:
+        y0, y1 = patch_side_offset - patch_across / 2.0, patch_side_offset + patch_across / 2.0
+    p_cross = _rounded_box(x0, y0, x1, y1, patch_radius)
+    # the junction-lead patch mirrors the cross-lead one across y = x
+    # (lead along -y, offset to +x)
+    p_jj = _rounded_box(y0, x0, y1, x1, patch_radius)
+    if patch_angle:
+        cx = (x0 + x1) / 2.0
+        cy = 0.0 if patch_pivot == 1 else (y0 + y1) / 2.0
+        jj_angle = -patch_angle if patch_mirror else patch_angle
+        p_cross = _rotated_about(p_cross, patch_angle, cx, cy)
+        p_jj = _rotated_about(p_jj, jj_angle, cy, cx)
+    patch = reg([p_cross, p_jj])
+
+    return {"jj": jj, "opening": opening, "patch": patch}

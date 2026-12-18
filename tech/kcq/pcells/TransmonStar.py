@@ -28,7 +28,9 @@ class TransmonStar(pya.PCellDeclarationHelper):
 
     Key Parameters:
         - outer_radius: Radius of central qubit island
-        - coupler_angles: List of angles for each coupler (degrees)
+        - coupler_angles: List of angles for each coupler (degrees, 0 = +y,
+          counter-clockwise; each pin points at angle + 90 in kcq's 0 = +x
+          convention)
         - coupler_depths: How deep each coupler cuts inward from outer_radius
         - coupler_gaps: Spacing between qubit and connector for each coupler
         - coupler_widths: Angular width of each cutout (auto-calculated if empty)
@@ -129,7 +131,8 @@ class TransmonStar(pya.PCellDeclarationHelper):
 
         # Coupler configuration via lists
         # Each coupler defined by: angle, depth (from outer_radius), gap, angular width
-        self.param("coupler_angles", self.TypeList, "Angles of couplers [degrees]",
+        self.param("coupler_angles", self.TypeList,
+                   "Angles of couplers [degrees, 0 = +y (north), counter-clockwise]",
                    default=[0.0, 72.0, 144.0, 216.0, 288.0])
         self.param("coupler_depths", self.TypeList, "Depth of each coupler from outer radius [um]",
                    default=[170.0, 45.0, 45.0, 45.0, 45.0])
@@ -482,8 +485,13 @@ class TransmonStar(pya.PCellDeclarationHelper):
     def _add_coupler_pin(self, index, connector_length):
         """Adds a kcq pin (kcq.geometry.pins) at the end of coupler
         `index`'s waveguide extension, replacing the raw port-layer path
-        the PDK_Qfoundry reference used."""
-        angle_deg = self.coupler_angles[index]
+        the PDK_Qfoundry reference used.
+
+        The coupler shapes are drawn pointing along +y and then rotated by
+        the coupler angle, so coupler_angles count from +y. The pin follows
+        the drawn opening, which in kcq's 0 = +x convention points at
+        coupler angle + 90."""
+        angle_deg = (self.coupler_angles[index] + 90.0) % 360.0
         port_r = self.outer_radius + self.ground_clearance + connector_length
         angle_rad = math.radians(angle_deg)
         point = pya.DPoint(port_r * math.cos(angle_rad), port_r * math.sin(angle_rad))

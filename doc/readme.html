@@ -158,7 +158,7 @@
       and adiabatic sine S-bends, so routed CPWs minimize radiation loss.</li>
   <li>Technology-driven CPW synthesis and boolean ground-plane generation.</li>
   <li>A default PDK (<code>kcq</code>) with a two-island "DiCarlo-style" transmon, a star-coupler
-      transmon variant, Manhattan-style Josephson junctions and SQUIDs, and importable fixed cells
+      transmon variant, Manhattan-style and slim cross-type (patched) Josephson junctions and SQUIDs, and importable fixed cells
       (e.g. RF launchers).</li>
   <li>A shared pin/port convention that lets the router, components, and (in later phases) LVS all
       agree on where things connect.</li>
@@ -496,7 +496,11 @@ layout.write("my_first_chip.gds")
   technology's PCell library the same way. <code>Waveguide(path, cpw_name="feedline",
   tech_name="kcq")</code> builds a CPW segment along <code>path</code>'s points, sized from
   <code>tech_name</code>'s <code>waveguides.xml</code> (see "CPW synthesis" above); its own drawn
-  width is ignored. <code>Pin(pin_shape, pin_name="P1", width=10.0, layer=(1,1))</code> places a
+  width is ignored. Both ends are flush (shorted to ground) by default; set <code>term1</code> /
+  <code>term2</code> (µm) to leave the start / end open: the gap and the ground clearance then
+  run that far past the end of the trace, as KQCircuits' <code>term1</code>/<code>term2</code> do. The
+  <code>cpw_15_7p5</code> type (15 µm trace, 7.5 µm gaps) matches KQCircuits' default
+  cross-section. <code>Pin(pin_shape, pin_name="P1", width=10.0, layer=(1,1))</code> places a
   standalone, draggable pin marker &mdash; useful for marking a connection point on hand-built
   geometry with no PCell of its own. <code>pin_shape</code> is a 2-point guiding path: its
   midpoint is the pin's position, its direction the pin's outward-facing angle, so dragging either
@@ -529,7 +533,10 @@ layout.write("my_first_chip.gds")
   parameters (<code>coupler_angles</code>, <code>coupler_depths</code>, <code>coupler_gaps</code>,
   <code>coupler_widths</code>, ...). Useful where you want more couplers than the two-island
   Transmon's four sides comfortably support. Pins are named <code>C0</code>, <code>C1</code>, ...
-  in <code>coupler_angles</code> order.
+  in <code>coupler_angles</code> order. <code>coupler_angles</code> count counter-clockwise from
+  +y (north): the default deep coupler <code>C0</code> at 0&deg; opens to the north. Each pin
+  sits at the end of its opening and, in kcq's usual 0&deg; = +x convention, points at the
+  coupler angle + 90&deg;.
 </p>
 
 <h3>Manhattan <span class="status-badge available">available</span></h3>
@@ -546,6 +553,97 @@ layout.write("my_first_chip.gds")
   A SQUID loop built from two <code>Manhattan</code> sub-instances spaced by
   <code>squid_spacing</code>, with independent <code>squid_asymmetry</code> scaling the second
   junction's width, and a single shared test pad spanning both (rather than two overlapping ones).
+</p>
+
+<h3>SlimJJ <span class="status-badge available">available</span></h3>
+<p>
+  A slim cross-type junction for patched (bandaged) leads, replicating the
+  <code>S*_slimJJ_&lt;W&gt;x&lt;H&gt;</code> cells of the slimJJ fab layouts. The junction point is the cell
+  origin. At <code>angle</code>&nbsp;=&nbsp;0 the cross finger runs along x and the junction finger along y,
+  and both leads leave towards &minus;x and &minus;y. The cell draws three things:
+</p>
+<ul>
+  <li>The two fingers on <code>l_layer</code> (<code>2/0</code>). The junction finger is
+      <code>width_jj</code> wide for <code>lead_split</code> below the crossing, then widens to
+      <code>lead_width_min</code>. The cross finger is <code>width_cross</code> wide: the drawn height,
+      about 50&nbsp;nm above the nominal <code>H</code> of the cell name.</li>
+  <li>A rounded lead opening under each finger on <code>opening_layer</code> (<code>1/0</code>, the
+      base-metal etch). Turn it off with <code>draw_opening</code>.</li>
+  <li>A rounded bandage patch over each lead end on <code>patch_layer</code> (<code>3/0</code>, laser).
+      With <code>patch_style</code> = offset, the patch is shifted to the lead's outer side. With
+      <code>patch_style</code> = straight, it is centred on the lead (the <code>_straight</code> cells:
+      <code>patch_outer</code>&nbsp;16.612, <code>patch_along</code>&nbsp;10, <code>patch_across</code>&nbsp;6.034).
+      Turn it off with <code>draw_patch</code>.</li>
+  <li>Patch rotation: <code>patch_angle</code> (degrees, counter-clockwise) turns the cross-lead patch
+      about <code>patch_pivot</code>. The pivot is either the patch's own centre or the point on the
+      lead axis under the patch centre. With <code>patch_mirror</code> on (the default), the
+      junction-lead patch turns by &minus;<code>patch_angle</code>, so the junction stays symmetric about
+      its diagonal. With it off, both patches turn the same way. In a <code>SlimSQUID</code> at
+      <code>junction_angle</code>&nbsp;&minus;45&deg;, <code>patch_angle</code>&nbsp;45 with
+      <code>patch_mirror</code> off squares the patches up with the chip axes.</li>
+</ul>
+<p>
+  With the defaults, the fingers and openings match the reference cells to the 1&nbsp;nm grid. The
+  patches match within 35&nbsp;nm: the reference draws its two patches up to 70&nbsp;nm apart in size and
+  position, and this cell uses one patch size for both.
+</p>
+
+<h3>SlimSQUID <span class="status-badge available">available</span></h3>
+<p>
+  Two <code>SlimJJ</code> sub-instances <code>squid_spacing</code> apart along x (50&nbsp;&micro;m by
+  default), both rotated by <code>junction_angle</code> (&minus;45&deg;). Junction&nbsp;1
+  (<code>width_jj_1</code>) is at +x and junction&nbsp;2 (<code>width_jj_2</code>) at &minus;x. Every
+  other <code>SlimJJ</code> parameter applies to both junctions. The cell origin is the midpoint
+  between the two junction points. In the reference <code>squid*_slimJJ</code> cells, that midpoint is at
+  (4.8435, &minus;0.0636). As in the reference layout, the qubit's base metal closes the SQUID loop:
+  this cell draws only the junctions, their openings and their patches.
+</p>
+
+<h3 id="purcell-readout">PurcellReadout, HammerCoupler, HuggerCoupler <span class="status-badge available">available</span></h3>
+<p>
+  A readout chain with a dedicated Purcell filter, after F. Swiadek's thesis: a quarter-wave
+  readout resonator, coupled through a <code>HammerCoupler</code> to a quarter-wave Purcell
+  filter, which a <code>HuggerCoupler</code> ties to a section of feed line. The theory, typical
+  values and the thesis's errata are in <code>doc/purcell_filter_design.md</code>.
+</p>
+<table>
+  <tr><th>Parameter group</th><th>Key parameters</th></tr>
+  <tr><td>Lengths (along the trace centerline) [um]</td><td><code>l_pf</code> (hugger mid-plane to filter tap), <code>l_pfg</code> (filter tap to shorted end), <code>l_rr</code> (readout tap to pin Q), <code>l_rrg</code> (readout tap to shorted end)</td></tr>
+  <tr><td>Meanders</td><td><code>meander_run</code>, <code>meander_pitch</code> (0 = smallest that fits), <code>bend_radius</code> (0 = the CPW's default)</td></tr>
+  <tr><td>Editable paths</td><td><code>readout_path</code>, <code>filter_path</code> (tap to shorted end), <code>custom_paths</code> (set automatically when you edit a path; clear it to return to the meander)</td></tr>
+  <tr><td>Hammer (sets J)</td><td><code>hammer_pad_size</code> (s_ha), <code>hammer_pad_width</code> (0 = &radic;(10&middot;s_ha)), <code>hammer_pad_gap</code></td></tr>
+  <tr><td>Hugger (sets &kappa;<sub>p</sub>)</td><td><code>hugger_pad_length</code> (w_hu), <code>hugger_pad_width</code> (0 = 3.2&middot;&radic;(w_hu &minus; 10)), <code>hugger_pad_gap</code>, <code>hugger_wrap_width</code></td></tr>
+  <tr><td>Connections</td><td><code>tap_length</code>, <code>coupler_lead_length</code>, <code>feed_stub_length</code>, <code>feedline_length</code> (0 = no feed-line section), <code>cpw_name</code>, <code>feed_cpw_name</code></td></tr>
+</table>
+<p>
+  Pins: <code>F1</code>/<code>F2</code> at the feed-line section's ends (or <code>F</code> at the
+  feed stub when <code>feedline_length</code> is 0), and <code>Q</code> at the readout resonator's
+  open end. Route <code>Q</code> to a qubit coupler; that route adds to <code>l_rr</code>. Short
+  ends are drawn flush; the electrical end correction (w&nbsp;+&nbsp;2s)/8 is not drawn. The
+  meanders keep each length exact. A combination that would make two separate parts touch, or
+  leave less than one CPW gap of ground between them, is refused with a message naming the
+  parts. KLayout logs that message and leaves the cell empty.
+</p>
+<p>
+  The parts from each tap to its shorted end can be routed by hand. Select the instance and drag
+  the points of its <code>readout_path</code> or <code>filter_path</code> guiding path, as you would
+  a <code>Waveguide</code>'s path. Until you do, the paths show the automatic meander. Editing one
+  turns on <code>custom_paths</code>, and both parts then follow the paths. The lengths stay
+  <code>l_rrg</code> and <code>l_pfg</code>: the first point stays on its tap, the first segment
+  continues straight on from the tap, and the last segment is lengthened or shortened, dropping
+  corners if needed, so the end lands where the length runs out. A path that runs into itself,
+  into the other resonator, or back into a coupler is refused like any other overlap. Clear
+  <code>custom_paths</code> to go back to the meander.
+</p>
+<p>
+  <code>HammerCoupler</code> (pins <code>P1</code>/<code>P2</code>, symmetric) and
+  <code>HuggerCoupler</code> (<code>P1</code> = C-shaped outer pad, filter side; <code>P2</code> =
+  inner pad, feed side) can also be placed on their own. Both size their leads from the
+  <code>cpw_name</code> CPW type and default their gaps to its gap width.
+</p>
+<p>
+  Lengths are not yet derived from target frequencies: that needs a phase velocity measured on
+  your process. Coupler capacitances need an FEM calibration for your stack.
 </p>
 
 <h3 id="wafer-assembly">Placing junctions and building a multi-die wafer <span class="status-badge available">available</span></h3>
